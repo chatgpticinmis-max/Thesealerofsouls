@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The Sealer of Souls</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            touch-action: manipulation;
+        }
+
+        body {
+            font-family: 'Georgia', serif;
+            background: #0a0a0a;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+        }
+
+        .game-wrapper {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at center, #1a1a2e 0%, #000000 100%);
+        }
+
+        #gameCanvas {
+            display: block;
+            background: #0f0f1e;
+            box-shadow: 0 0 50px rgba(139, 0, 139, 0.6), inset 0 0 100px rgba(0, 0, 0, 0.5);
+            border: 2px solid #8b008b;
+        }
+
+        .hud {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 40px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px 40px;
+            border-radius: 15px;
+            border: 2px solid #8b008b;
+            box-shadow: 0 0 30px rgba(139, 0, 139, 0.5);
+        }
+
+        .stat-box {
+            text-align: center;
+            color: white;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #ff1493;
+            text-shadow: 0 0 10px #ff1493;
+        }
+
+        .memory-container {
+            position: absolute;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 600px;
+        }
+
+        .memory-label {
+            color: #fff;
+            font-size: 16px;
+            margin-bottom: 10px;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        .memory-bar-outer {
+            width: 100%;
+            height: 30px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #8b008b;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .memory-bar-inner {
+            height: 100%;
+            background: linear-gradient(90deg, #ff1493, #8b008b, #4b0082);
+            transition: width 0.5s ease;
+            box-shadow: 0 0 20px #ff1493;
+        }
+
+        .memory-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            text-shadow: 0 0 5px black;
+        }
+
+        #startScreen, #gameOverScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.98);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 30px;
+        }
+
+        .game-title {
+            font-size: 48px;
+            color: #ff1493;
+            margin-bottom: 30px;
+            text-shadow: 0 0 30px #ff1493, 0 0 60px #8b008b;
+            letter-spacing: 4px;
+            text-align: center;
+        }
+
+        .game-story {
+            font-size: 18px;
+            color: #ccc;
+            max-width: 600px;
+            line-height: 1.8;
+            margin-bottom: 40px;
+            text-align: center;
+            font-style: italic;
+        }
+
+        .play-btn {
+            background: linear-gradient(135deg, #ff1493, #8b008b);
+            color: white;
+            border: none;
+            padding: 20px 60px;
+            font-size: 24px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 0 30px rgba(255, 20, 147, 0.6);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-weight: bold;
+        }
+
+        .play-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 50px rgba(255, 20, 147, 0.9);
+        }
+
+        .play-btn:active {
+            transform: scale(0.95);
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 30px;
+        }
+
+        .ctrl-btn {
+            width: 80px;
+            height: 80px;
+            background: rgba(139, 0, 139, 0.5);
+            border: 3px solid #ff1493;
+            border-radius: 15px;
+            color: white;
+            font-size: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s;
+            box-shadow: 0 0 20px rgba(255, 20, 147, 0.4);
+        }
+
+        .ctrl-btn:active {
+            background: rgba(255, 20, 147, 0.8);
+            transform: scale(0.9);
+            box-shadow: 0 0 30px rgba(255, 20, 147, 0.8);
+        }
+
+        .memory-lost-anim {
+            position: absolute;
+            color: #ff1493;
+            font-size: 24px;
+            font-weight: bold;
+            pointer-events: none;
+            animation: fadeUp 2s ease-out forwards;
+            text-shadow: 0 0 10px #ff1493;
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            to {
+                opacity: 0;
+                transform: translateY(-120px) scale(1.5);
+            }
+        }
+
+        .ending-box {
+            background: rgba(139, 0, 139, 0.3);
+            padding: 30px;
+            border-radius: 20px;
+            margin: 30px 0;
+            border: 2px solid #ff1493;
+            max-width: 500px;
+        }
+
+        .ending-stat {
+            color: white;
+            font-size: 20px;
+            margin: 15px 0;
+            text-align: center;
+        }
+
+        .ending-story {
+            color: #ff1493;
+            font-size: 18px;
+            margin-top: 25px;
+            font-style: italic;
+            line-height: 1.6;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .game-title {
+                font-size: 32px;
+            }
+            .game-story {
+                font-size: 16px;
+            }
+            .ctrl-btn {
+                width: 70px;
+                height: 70px;
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-wrapper">
+        <div id="startScreen">
+            <h1 class="game-title">THE SEALER OF SOULS</h1>
+            <p class="game-story">
+                Dünyaya bir yarıktan yaratıklar gelmeye başladı. Aren, tek yapabileceği şeyi yapmalı: 
+                onları mühürlemek. Ama her mühür bir anısını alıyor. İsmini, ailesini, sevdiklerini...
+                <br><br>
+                Dünyayı kurtarabilir mi, yoksa kendini tamamen mi kaybedecek?
+            </p>
+            <button class="play-btn" onclick="startGame()">Başla</button>
+        </div>
+
+        <div id="gameOverScreen" style="display: none;">
+            <h1 class="game-title">SON</h1>
+            <div class="ending-box" id="endingBox"></div>
+            <button class="play-btn" onclick="restartGame()">Tekrar Oyna</button>
+        </div>
+
+        <div class="hud">
+            <div class="stat-box">
+                <div class="stat-label">Mühürlenen</div>
+                <div class="stat-value" id="sealedCount">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Skor</div>
+                <div class="stat-value" id="scoreCount">0</div>
+            </div>
+        </div>
+
+        <div class="memory-container">
+            <div class="memory-label">KALAN ANILAR</div>
+            <div class="memory-bar-outer">
+                <div class="memory-bar-inner" id="memoryBar" style="width: 100%"></div>
+                <div class="memory-text" id="memoryText">100%</div>
+            </div>
+        </div>
+
+        <canvas id="gameCanvas"></canvas>
+
+        <div class="controls">
+            <div class="ctrl-btn" id="btnLeft">◄</div>
+            <div class="ctrl-btn" id="btnSeal" style="background: rgba(255, 20, 147, 0.5);">⚡</div>
+            <div class="ctrl-btn" id="btnRight">►</div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let gameActive = false;
+        let animFrame;
+
+        function resizeCanvas() {
+            const w = Math.min(900, window.innerWidth - 40);
+            const h = Math.min(700, window.innerHeight - 280);
+            canvas.width = w;
+            canvas.height = h;
+        }
+        
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        const state = {
+            player: { x: 0, y: 0, w: 50, h: 50, speed: 7, left: false, right: false },
+            enemies: [],
+            particles: [],
+            sealed: 0,
+            score: 0,
+            memory: 100,
+            spawnCooldown: 0,
+            difficulty: 1
+        };
+
+        const memoryNames = [
+            "Annemin gülüşü", "Babamın kokusu", "İlk öpücüğüm", "Çocukluk evim",
+            "En sevdiğim yemek", "Arkadaşlarımın yüzleri", "İsmim", "Doğum günüm",
+            "İlk aşkım", "Köpeğimin adı", "Rüyalarım", "Kim olduğumu"
+        ];
+
+        class Enemy {
+            constructor() {
+                this.x = Math.random() * (canvas.width - 80) + 40;
+                this.y = -60;
+                this.size = 35 + Math.random() * 25;
+                this.speed = 1.5 + Math.random() * 2 * state.difficulty;
+                this.hue = 280 + Math.random() * 40;
+                this.angle = Math.random() * Math.PI * 2;
+            }
+
+            update() {
+                this.y += this.speed;
+                this.angle += 0.05;
+                return this.y < canvas.height + 100;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+                
+                ctx.shadowBlur = 25;
+                ctx.shadowColor = `hsl(${this.hue}, 100%, 50%)`;
+                
+                ctx.fillStyle = `hsl(${this.hue}, 80%, 40%)`;
+                ctx.beginPath();
+                for (let i = 0; i < 6; i++) {
+                    const angle = (Math.PI * 2 / 6) * i;
+                    const x = Math.cos(angle) * this.size;
+                    const y = Math.sin(angle) * this.size;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.closePath();
+                ctx.fill();
+                
+                ctx.fillStyle = 'rgba(255, 0, 0, 0.8)';
+                ctx.beginPath();
+                ctx.arc(-8, -8, 6, 0, Math.PI * 2);
+                ctx.arc(8, -8, 6, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.restore();
+            }
+        }
+
+        class Particle {
+            constructor(x, y, hue) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 8;
+                this.vy = (Math.random() - 0.5) * 8;
+                this.life = 1;
+                this.hue = hue;
+                this.size = 3 + Math.random() * 4;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.2;
+                this.life -= 0.015;
+                return this.life > 0;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.life;
+                ctx.fillStyle = `hsl(${this.hue}, 100%, 60%)`;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = `hsl(${this.hue}, 100%, 60%)`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function drawPlayer() {
+            const px = state.player.x;
+            const py = state.player.y;
+            const pw = state.player.w;
+            const ph = state.player.h;
+            
+            ctx.save();
+            ctx.shadowBlur = 30;
+            ctx.shadowColor = '#00ffff';
+            
+            // Corpo
+            ctx.fillStyle = '#00ffff';
+            ctx.fillRect(px - pw/2, py - ph, pw, ph);
+            
+            // Cabeça
+            ctx.fillStyle = '#ffaa00';
+            ctx.beginPath();
+            ctx.arc(px, py - ph - 10, 15, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Símbolo de selo
+            ctx.strokeStyle = '#ff1493';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(px, py - ph/2, 15, 0, Math.PI * 2);
+            ctx.moveTo(px - 10, py - ph/2);
+            ctx.lineTo(px + 10, py - ph/2);
+            ctx.moveTo(px, py - ph/2 - 10);
+            ctx.lineTo(px, py - ph/2 + 10);
+            ctx.stroke();
+            
+            ctx.restore();
+        }
+
+        function sealEnemies() {
+            if (!gameActive) return;
+            
+            const radius = 100;
+            let hits = 0;
+            
+            for (let i = state.enemies.length - 1; i >= 0; i--) {
+                const e = state.enemies[i];
+                const dx = e.x - state.player.x;
+                const dy = e.y - state.player.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                if (dist < radius + e.size) {
+                    for (let j = 0; j < 40; j++) {
+                        state.particles.push(new Particle(e.x, e.y, e.hue));
+                    }
+                    
+                    state.enemies.splice(i, 1);
+                    state.sealed++;
+                    state.score += 15;
+                    state.memory = Math.max(0, state.memory - 8);
+                    hits++;
+                    
+                    if (memoryNames.length > 0) {
+                        showMemoryLoss(memoryNames.shift(), e.x, e.y);
+                    }
+                }
+            }
+            
+            if (hits > 0) {
+                // Efeito visual do selo
+                ctx.save();
+                ctx.strokeStyle = '#ff1493';
+                ctx.lineWidth = 5;
+                ctx.shadowBlur = 40;
+                ctx.shadowColor = '#ff1493';
+                for (let i = 0; i < 3; i++) {
+                    ctx.beginPath();
+                    ctx.arc(state.player.x, state.player.y, radius - i * 15, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                ctx.restore();
+                
+                updateUI();
+                
+                if (state.memory <= 0) {
+                    endGame();
+                }
+            }
+        }
+
+        function showMemoryLoss(text, x, y) {
+            const div = document.createElement('div');
+            div.className = 'memory-lost-anim';
+            div.textContent = `- ${text}`;
+            div.style.left = x + 'px';
+            div.style.top = y + 'px';
+            document.body.appendChild(div);
+            setTimeout(() => div.remove(), 2000);
+        }
+
+        function updateUI() {
+            document.getElementById('sealedCount').textContent = state.sealed;
+            document.getElementById('scoreCount').textContent = state.score;
+            document.getElementById('memoryBar').style.width = state.memory + '%';
+            document.getElementById('memoryText').textContent = Math.round(state.memory) + '%';
+        }
+
+        function gameLoop() {
+            if (!gameActive) return;
+            
+            ctx.fillStyle = '#0f0f1e';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Estrelas
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+            for (let i = 0; i < 100; i++) {
+                const x = (i * 73.5 * canvas.width) % canvas.width;
+                const y = (i * 73.5 * canvas.height) % canvas.height;
+                ctx.fillRect(x, y, 2, 2);
+            }
+            
+            // Movimento do jogador
+            if (state.player.left && state.player.x > state.player.w / 2) {
+                state.player.x -= state.player.speed;
+            }
+            if (state.player.right && state.player.x < canvas.width - state.player.w / 2) {
+                state.player.x += state.player.speed;
+            }
+            
+            drawPlayer();
+            
+            // Spawn inimigos
+            state.spawnCooldown++;
+            const spawnRate = Math.max(40, 100 - state.sealed * 2);
+            if (state.spawnCooldown > spawnRate) {
+                state.enemies.push(new Enemy());
+                state.spawnCooldown = 0;
+                state.difficulty = 1 + state.sealed * 0.03;
+            }
+            
+            // Atualizar inimigos
+            state.enemies = state.enemies.filter(e => {
+                const alive = e.update();
+                e.draw();
+                
+                // Colisão com jogador
+                if (Math.abs(e.x - state.player.x) < e.size + state.player.w / 2 &&
+                    Math.abs(e.y - state.player.y) < e.size + state.player.h / 2) {
+                    endGame();
+                }
+                
+                return alive;
+            });
+            
+            // Partículas
+            state.particles = state.particles.filter(p => {
+                const alive = p.update();
+                p.draw();
+                return alive;
+            });
+            
+            animFrame = requestAnimationFrame(gameLoop);
+        }
+
+        function startGame() {
+            document.getElementById('startScreen').style.display = 'none';
+            gameActive = true;
+            
+            state.player.x = canvas.width / 2;
+            state.player.y = canvas.height - 40;
+            state.sealed = 0;
+            state.score = 0;
+            state.memory = 100;
+            state.enemies = [];
+            state.particles = [];
+            state.spawnCooldown = 0;
+            state.difficulty = 1;
+            
+            memoryNames.length = 0;
+            memoryNames.push(
+                "Annemin gülüşü", "Babamın kokusu", "İlk öpücüğüm", "Çocukluk evim",
+                "En sevdiğim yemek", "Arkadaşlarımın yüzleri", "İsmim", "Doğum günüm",
+                "İlk aşkım", "Köpeğimin adı", "Rüyalarım", "Kim olduğumu"
+            );
+            
+            updateUI();
+            gameLoop();
+        }
+
+        function endGame() {
+            gameActive = false;
+            cancelAnimationFrame(animFrame);
+            
+            const won = state.memory <= 0;
+            const endText = won 
+                ? `Aren son yaratığı mühürledi. Dünya kurtuldu.<br><br>Ama artık kim olduğunu bilmiyor. Sadece boş bir his ve tanıdık olmayan bir dünya... Başarılı oldu mu? Yoksa her şeyini mi kaybetti?`
+                : `Yaratıklar Aren'i yakaladı. Dünya karanlığa gömüldü.<br><br>Belki anılarını kaybetmek, yakalanmaktan daha iyi bir son olurdu...`;
+            
+            document.getElementById('endingBox').innerHTML = `
+                <div class="ending-stat">Mühürlenen Yaratık: ${state.sealed}</div>
+                <div class="ending-stat">Final Skor: ${state.score}</div>
+                <div class="ending-stat">Kalan Anılar: ${Math.round(state.memory)}%</div>
+                <p class="ending-story">${endText}</p>
+            `;
+            
+            document.getElementById('gameOverScreen').style.display = 'flex';
+        }
+
+        function restartGame() {
+            document.getElementById('gameOverScreen').style.display = 'none';
+            startGame();
+        }
+
+        // Klavye kontrolleri
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a') state.player.left = true;
+            if (e.key === 'ArrowRight' || e.key === 'd') state.player.right = true;
+            if (e.key === ' ' || e.key === 'Enter') sealEnemies();
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a') state.player.left = false;
+            if (e.key === 'ArrowRight' || e.key === 'd') state.player.right = false;
+        });
+
+        // Touch kontrolleri
+        document.getElementById('btnLeft').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            state.player.left = true;
+        });
+        document.getElementById('btnLeft').addEventListener('touchend', () => state.player.left = false);
+
+        document.getElementById('btnRight').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            state.player.right = true;
+        });
+        document.getElementById('btnRight').addEventListener('touchend', () => state.player.right = false);
+
+        document.getElementById('btnSeal').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            sealEnemies();
+        });
+        document.getElementById('btnSeal').addEventListener('click', sealEnemies);
+
+        // Mouse kontrolleri
+        document.getElementById('btnLeft').addEventListener('mousedown', () => state.player.left = true);
+        document.getElementById('btnLeft').addEventListener('mouseup', () => state.player.left = false);
+        document.getElementById('btnRight').addEventListener('mousedown', () => state.player.right = true);
+        document.getElementById('btnRight').addEventListener('mouseup', () => state.player.right = false);
+    </script>
+</body>
+</html>
